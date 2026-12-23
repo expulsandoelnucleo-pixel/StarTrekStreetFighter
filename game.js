@@ -4520,6 +4520,53 @@ canvas.addEventListener('click', (event) => {
     }
 });
 
+let easterEggReturnState = 'MENU';
+
+function checkEasterEggKey(key) {
+    const secretKey = key.length === 1 ? key.toLowerCase() : key;
+
+    easterEggKeySequence.push(secretKey);
+
+    if (easterEggKeySequence.length > TRIBBLES_SECRET_SEQUENCE.length)
+        easterEggKeySequence.shift();
+
+    if (
+        easterEggKeySequence.length === TRIBBLES_SECRET_SEQUENCE.length &&
+        easterEggKeySequence.every((k, i) => k === TRIBBLES_SECRET_SEQUENCE[i])
+    ) {
+        easterEggReturnState = gameState;
+        gameState = 'TRIBBLES_EASTER_EGG';
+        easterEggKeySequence = [];
+        easterEggLetterBuffer = '';
+        tribbleEasterEggCache = null;
+        return true;
+    }
+
+    if (key.length === 1 && /^[a-z0-9]$/i.test(key)) {
+        easterEggLetterBuffer = (easterEggLetterBuffer + key.toUpperCase()).slice(-7);
+
+        const easterEggs = {
+            'LLAP': 'SPOCK_EASTER_EGG',
+            'EEN': 'EEN_EASTER_EGG',
+            'DS9': 'DS9_EASTER_EGG',
+            'LEGENDS': 'HOMENAJE_EASTER_EGG',
+            'MANIAC': 'MANIAC_EASTER_EGG'
+        };
+
+        for (const [secret, state] of Object.entries(easterEggs)) {
+            if (easterEggLetterBuffer.endsWith(secret)) {
+                easterEggReturnState = gameState;
+                gameState = state;
+                easterEggKeySequence = [];
+                easterEggLetterBuffer = '';
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 window.addEventListener('keydown', (e) => {
     if (e.key === ' ' || e.key.startsWith('Arrow')) {
         e.preventDefault();
@@ -4529,7 +4576,7 @@ window.addEventListener('keydown', (e) => {
         gameState === 'EEN_EASTER_EGG' || gameState === 'DS9_EASTER_EGG' ||
         gameState === 'HOMENAJE_EASTER_EGG') {
         if (e.key === ' ' || e.key === 'Enter' || e.key.toLowerCase() === 'x' || e.key === 'Escape') {
-            gameState = 'MENU';
+            gameState = easterEggReturnState;
             easterEggKeySequence = [];
             easterEggLetterBuffer = '';
         }
@@ -4554,57 +4601,15 @@ window.addEventListener('keydown', (e) => {
     }
 
     if (gameState === 'MENU') {
-        const secretKey = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        easterEggKeySequence.push(secretKey);
-        if (easterEggKeySequence.length > TRIBBLES_SECRET_SEQUENCE.length)
-            easterEggKeySequence.shift();
-        if (easterEggKeySequence.length === TRIBBLES_SECRET_SEQUENCE.length &&
-            easterEggKeySequence.every((key, index) => key === TRIBBLES_SECRET_SEQUENCE[index])) {
-            gameState = 'TRIBBLES_EASTER_EGG';
-            easterEggKeySequence = [];
-            easterEggLetterBuffer = '';
-            tribbleEasterEggCache = null;
+        if (checkEasterEggKey(e.key))
             return;
-        }
-        if (e.key.length === 1 && /^[a-z0-9]$/i.test(e.key)) {
-            easterEggLetterBuffer = (easterEggLetterBuffer + e.key.toUpperCase()).slice(-7);
-            if (easterEggLetterBuffer.endsWith('LLAP')) {
-                gameState = 'SPOCK_EASTER_EGG';
-                easterEggKeySequence = [];
-                easterEggLetterBuffer = '';
-                return;
-            }
-            if (easterEggLetterBuffer.endsWith('EEN')) {
-                gameState = 'EEN_EASTER_EGG';
-                easterEggKeySequence = [];
-                easterEggLetterBuffer = '';
-                return;
-            }
-            if (easterEggLetterBuffer.endsWith('DS9')) {
-                gameState = 'DS9_EASTER_EGG';
-                easterEggKeySequence = [];
-                easterEggLetterBuffer = '';
-                return;
-            }
-            if (easterEggLetterBuffer.endsWith('LEGENDS')) {
-                gameState = 'HOMENAJE_EASTER_EGG';
-                easterEggKeySequence = [];
-                easterEggLetterBuffer = '';
-                return;
-            }
-            if (easterEggLetterBuffer.endsWith('MANIAC')) {
-                gameState = 'MANIAC_EASTER_EGG';
-                easterEggKeySequence = [];
-                easterEggLetterBuffer = '';
-                return;
-            }
-        }
 
         if (e.key === ' ') {
             gameState = 'MODE_SELECT';
         } else if (e.key.toLowerCase() === 'c') {
             gameState = 'CREDITS';
         }
+
         return;
     }
 
@@ -4642,6 +4647,9 @@ window.addEventListener('keydown', (e) => {
     }
 
     if (gameState === 'MODE_SELECT') {
+        if (checkEasterEggKey(e.key))
+            return;
+
         if (e.key === '1') {
             isStoryMode = false;
             isVsMachine = false;
